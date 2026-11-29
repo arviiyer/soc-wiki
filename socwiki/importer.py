@@ -348,8 +348,10 @@ def _int(value) -> int | None:
 
 _INLINE_LINK = re.compile(r"(\]\()[ \t]*(<[^>\n]+>|[^)\s]+)")
 _REFERENCE_DEF = re.compile(r"^( {0,3}\[[^\]\n]+\]:[ \t]*)(<[^>\n]+>|\S+)", re.M)
-# Bounded quantifiers keep this linear on crafted input such as thousands of unclosed "<img".
-_HTML_SRC = re.compile(r"(<img\b[^>]{0,1000}?\bsrc\s{0,64}=\s{0,64})([\"'])([^\"'<>\n]{0,2048})\2", re.I)
+# Find an <img> tag first (it cannot contain "<", so an unclosed one fails at the next tag),
+# then its src inside it. Two bounded steps keep this linear with a small constant.
+_IMG_TAG = re.compile(r"<img\b[^<>]{0,2000}>", re.I)
+_SRC_ATTR = re.compile(r"(\bsrc\s{0,64}=\s{0,64})([\"'])([^\"'<>\n]{0,2048})\2", re.I)
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 
 
@@ -426,10 +428,13 @@ class _Linker:
             new = self.resolve(match.group(3))
             return f"{match.group(1)}{match.group(2)}{new if new is not None else match.group(3)}{match.group(2)}"
 
+        def img_tag(match: re.Match) -> str:
+            return _SRC_ATTR.sub(html_src, match.group(0), count=1)
+
         def transform(text: str) -> str:
             text = _INLINE_LINK.sub(inline, text)
             text = _REFERENCE_DEF.sub(inline, text)
-            return _HTML_SRC.sub(html_src, text)
+            return _IMG_TAG.sub(img_tag, text)
 
         return _outside_code(body, transform)
 

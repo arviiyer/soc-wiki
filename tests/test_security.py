@@ -110,8 +110,13 @@ def test_title_detection_is_fast_and_correct():
     assert importer.derive_title({}, "#NoSpace\nBody", "x.md")[0] == "X"
 
 
-def test_image_rewriting_is_linear():
-    assert seconds(importer._HTML_SRC.sub, lambda m: m.group(0), "<img " * 20_000) < 0.5
+@pytest.mark.parametrize("unit", ["<img ", "<img src=", "<img src='", "<img " + "a" * 50])
+def test_image_rewriting_is_linear(unit):
+    linker = importer._Linker("doc.md", {}, {}, {})
+    count = 20_000
+    small = min(seconds(linker.rewrite, unit * count) for _ in range(2))
+    large = seconds(linker.rewrite, unit * count * 4)
+    assert large < 8 * small + 0.05, f"{unit!r}: {small:.3f}s -> {large:.3f}s for 4x the input"
 
 
 def test_front_matter_aliases_are_rejected_quickly():
