@@ -2,13 +2,15 @@ FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_ROOT_USER_ACTION=ignore \
     SOCWIKI_DATA_DIR=/data
 
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
 COPY socwiki ./socwiki
 RUN pip install --no-cache-dir . \
-    && useradd --system --uid 10001 --home-dir /data --shell /usr/sbin/nologin socwiki \
+    && useradd --no-create-home --uid 10001 --home-dir /data --shell /usr/sbin/nologin socwiki \
     && mkdir /data && chown socwiki:socwiki /data
 
 USER socwiki
