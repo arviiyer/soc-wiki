@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Sign in · {{ site_name }}{% endblock %}
+{% block content %}
+<form method="post" class="card form" action="{{ url_for('auth.login') }}" data-keep-draft>
+  {{ csrf() }}
+  <input type="hidden" name="next" value="{{ next_url }}">
+  <h1>Sign in</h1>
+  {% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>{% endif %}
+  <label><span>Username</span><input type="text" name="username" value="{{ username }}" autocomplete="username" autocapitalize="none" spellcheck="false" required {{ 'autofocus' if not username }}></label>
+  <label><span>Password</span><input type="password" name="password" autocomplete="current-password" required {{ 'autofocus' if username }}></label>
+  <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+  <p class="muted small">No account, or forgot your password? Ask a wiki admin to create one or reset it.</p>
+</form>
+{% endblock %}

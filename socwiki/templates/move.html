@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, breadcrumbs %}
+{% block title %}Move {{ page.title }} · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="narrow">
+  {{ breadcrumbs(page.path, nav_tree(), link_last=true) }}
+  <h1>Move or rename</h1>
+  <p class="muted">This changes the page's address, not its title. The old address keeps working: links in tickets, alerts and other pages are redirected.</p>
+  {% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" class="form">
+    {{ csrf() }}
+    <label><span>New location</span>
+      <span class="path-input"><span class="path-prefix">/</span><input type="text" name="new_path" value="{{ new_path }}" required spellcheck="false" autocomplete="off" autofocus></span>
+    </label>
+    {% if children %}
+    <label class="check"><input type="checkbox" name="with_children" value="1" checked><span>Also move the {{ children|length|plural('page') }} underneath it</span></label>
+    {% endif %}
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">Move</button>
+      <a class="btn" href="{{ url_for('wiki.view', raw_path=page.path) }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

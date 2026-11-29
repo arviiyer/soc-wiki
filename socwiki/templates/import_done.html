@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Import finished · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="narrow wide">
+  <h1>Import finished</h1>
+  <p>
+    <strong>{{ result.created|length|plural('page') }}</strong> created{% if result.updated %}, <strong>{{ result.updated|length }}</strong> updated{% endif %}{% if result.skipped %}, {{ result.skipped }} left alone{% endif %}{% if result.unchanged %}, {{ result.unchanged }} already identical{% endif %}.
+  </p>
+  {% if result.problems %}
+  <div class="banner banner-warn">{{ icon('alert', 18) }}<div><strong>{{ result.problems|length|plural('item') }} could not be imported:</strong>
+    <ul>{% for p in result.problems %}<li>{{ p }}</li>{% endfor %}</ul></div></div>
+  {% endif %}
+  {% if result.created or result.updated %}
+  <ul class="link-list">
+    {% for path in result.created + result.updated %}<li><a href="{{ url_for('wiki.view', raw_path=path) }}">/{{ path }}</a></li>{% endfor %}
+  </ul>
+  {% endif %}
+  <p class="form-actions">
+    <a class="btn btn-primary" href="{{ url_for('wiki.view', raw_path=plan.options.parent) if plan.options.parent else url_for('wiki.home') }}">Go to the imported pages</a>
+    <a class="btn" href="{{ url_for('wiki.import_start') }}">Import more</a>
+  </p>
+</div>
+{% endblock %}

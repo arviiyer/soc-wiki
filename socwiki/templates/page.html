@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, breadcrumbs, type_badge, status_badge, child_cards %}
+{% block title %}{{ page.title }} · {{ site_name }}{% endblock %}
+{% block content %}
+{% set editor = has_role('editor') %}
+<div class="page-layout{{ ' has-toc' if toc|length >= 2 }}">
+  <article class="page">
+    {{ breadcrumbs(page.path, nav_tree()) }}
+    <header class="page-head">
+      <h1>{{ page.title }}</h1>
+      <div class="page-actions">
+        {% if editor %}<a class="btn" href="{{ url_for('wiki.edit', raw_path=page.path) }}" data-shortcut="e" title="Edit (press e)">{{ icon('edit') }}<span>Edit</span></a>{% endif %}
+        <a class="btn" href="{{ url_for('wiki.history', raw_path=page.path) }}">{{ icon('history') }}<span>History</span></a>
+        <details class="menu">
+          <summary class="btn btn-icon" aria-label="More actions">{{ icon('more') }}</summary>
+          <div class="menu-list menu-right">
+            {% if editor %}
+            <a href="{{ url_for('wiki.new', parent=page.path) }}">New page under this one</a>
+            <a href="{{ url_for('wiki.move', raw_path=page.path) }}">Move or rename</a>
+            {% if page.review_interval_days and not (review and review.overdue) %}
+            <form method="post" action="{{ url_for('wiki.reviewed', raw_path=page.path) }}">{{ csrf() }}<button type="submit">Mark as reviewed</button></form>
+            {% endif %}
+            <hr>
+            {% endif %}
+            <a href="{{ url_for('wiki.raw', raw_path=page.path) }}">Download as markdown</a>
+            <button type="button" data-print>Print</button>
+            {% if editor %}
+            <hr>
+            <form method="post" action="{{ url_for('wiki.delete', raw_path=page.path) }}" data-confirm="Move “{{ page.title }}” to the trash? An admin can restore it later.">{{ csrf() }}<button type="submit" class="danger">Delete page</button></form>
+            {% endif %}
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <div class="page-meta">
+      {{ type_badge(page.doc_type) }}{{ status_badge(page.status) }}
+      <span class="meta-item">Owner <strong>{{ page.owner_name or 'nobody' }}</strong></span>
+      <span class="meta-item">Updated {{ page.updated_at|ts }} by <span title="{{ '@' ~ page.updated_by_username if page.updated_by_username else '' }}">{{ page.updated_by_name }}</span></span>
+      {% if review %}
+        {% if review.overdue %}<span class="meta-item overdue">Review overdue</span>
+        {% elif review.soon %}<span class="meta-item soon">Review due {{ review.due|ts('date') }}</span>
+        {% elif page.last_reviewed_at %}<span class="meta-item">Reviewed {{ page.last_reviewed_at|ts }}{% if page.reviewer_name %} by {{ page.reviewer_name }}{% endif %}</span>
+        {% else %}<span class="meta-item">Next review {{ review.due|ts('date') }}</span>
+        {% endif %}
+      {% endif %}
+      {% for t in tags %}<a class="chip" href="{{ url_for('wiki.tag', tag=t) }}">{{ t }}</a>{% endfor %}
+    </div>
+
+    {% if page.status == 'deprecated' %}
+    <div class="banner banner-danger">{{ icon('alert', 18) }}<div><strong>Deprecated.</strong> This page is kept for reference and may no longer be accurate. Do not follow it without checking.</div></div>
+    {% elif page.status == 'draft' %}
+    <div class="banner banner-info">{{ icon('edit', 18) }}<div><strong>Draft.</strong> This page is still being written and may be incomplete.</div></div>
+    {% endif %}
+    {% if review and review.overdue %}
+    <div class="banner banner-warn">
+      {{ icon('alert', 18) }}
+      <div><strong>Overdue for review</strong> since {{ review.due|ts('date') }}. Check that it is still accurate before relying on it.</div>
+      {% if editor %}
+      <form method="post" action="{{ url_for('wiki.reviewed', raw_path=page.path) }}">{{ csrf() }}<button type="submit" class="btn">I checked it: mark as reviewed</button></form>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if page.body.strip() %}
+    <div class="markdown-body" data-enhance>{{ html }}</div>
+    {% else %}
+    <div class="empty"><p>This page is empty.{% if editor %} <a href="{{ url_for('wiki.edit', raw_path=page.path) }}">Start writing</a>.{% endif %}</p></div>
+    {% endif %}
+
+    {% if node and node.children %}
+    <section class="page-section">
+      <h2 class="section-title">Pages under this one</h2>
+      {{ child_cards(node.children) }}
+    </section>
+    {% endif %}
+
+    {% if backlinks %}
+    <section class="page-section">
+      <h2 class="section-title">Linked from</h2>
+      <ul class="link-list">
+        {% for b in backlinks %}<li><a href="{{ url_for('wiki.view', raw_path=b.path) }}">{{ b.title }}</a></li>{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </article>
+
+  {% if toc|length >= 2 %}
+  <aside class="toc" aria-label="On this page">
+    <div class="toc-title">On this page</div>
+    <ul>
+      {% for item in toc %}<li class="toc-l{{ item.level }}"><a href="#{{ item.anchor }}">{{ item.text }}</a></li>{% endfor %}
+    </ul>
+  </aside>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, breadcrumbs %}
+{% block title %}{{ page.title }} (v{{ rev.rev }}) · {{ site_name }}{% endblock %}
+{% block content %}
+<article class="page">
+  {{ breadcrumbs(page.path, nav_tree(), link_last=true) }}
+  <header class="page-head"><h1>{{ rev.title }}</h1></header>
+  <div class="banner banner-info">
+    {{ icon('history', 18) }}
+    <div>You are reading <strong>version {{ rev.rev }}</strong>, saved {{ rev.created_at|ts }} by {{ rev.author_name }}{% if rev.author_username %} (@{{ rev.author_username }}){% endif %}.
+      {% if rev.rev == page.rev %}This is the current version.{% else %}It is not the current version.{% endif %}</div>
+    <a class="btn" href="{{ url_for('wiki.history', raw_path=page.path) }}">All versions</a>
+    {% if rev.rev != page.rev %}<a class="btn" href="{{ url_for('wiki.view', raw_path=page.path) }}">Current version</a>{% endif %}
+  </div>
+  <div class="markdown-body" data-enhance>{{ html }}</div>
+</article>
+{% endblock %}

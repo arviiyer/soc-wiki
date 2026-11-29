@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, type_badge %}
+{% block title %}New page · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>New page</h1>
+  <p class="muted">Pick a starting point. Templates are ordinary pages under <a href="{{ url_for('wiki.view', raw_path=template_root) }}">/{{ template_root }}</a>, so the team can change them or add its own.</p>
+  <ul class="template-grid">
+    <li>
+      <a class="template-card" href="{{ url_for('wiki.new', template='blank', path=path, title=title) }}">
+        <span class="template-name">{{ icon('file', 18) }}Blank page</span>
+        <span class="template-desc">Start from nothing.</span>
+      </a>
+    </li>
+    {% for t in templates %}
+    <li>
+      <a class="template-card" href="{{ url_for('wiki.new', template=t.path, path=path, title=title) }}">
+        <span class="template-name">{{ icon('list', 18) }}{{ t.title }}</span>
+        <span class="template-desc">{{ t.description or 'Team template.' }}</span>
+        {{ type_badge(t.doc_type) }}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="muted">Already have the document in markdown? <a href="{{ url_for('wiki.import_start', parent=parent) }}">Import it instead</a>.</p>
+</div>
+{% endblock %}

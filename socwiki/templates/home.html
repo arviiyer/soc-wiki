@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, page_list, type_badge %}
+{% block title %}{{ site_name }}{% endblock %}
+{% block content %}
+<div class="home">
+  <header class="home-head">
+    <div>
+      <h1>{{ home_page.title if home_page else site_name }}</h1>
+      <p class="muted">{{ stats.pages|plural('page') }} · {{ stats.editors|plural('contributor') }}</p>
+    </div>
+    {% if home_page and has_role('editor') %}
+    <a class="btn" href="{{ url_for('wiki.edit', raw_path=home_page.path) }}">{{ icon('edit') }} Edit this introduction</a>
+    {% endif %}
+  </header>
+
+  {% if sections %}
+  <section>
+    <h2 class="section-title">Sections</h2>
+    <ul class="section-grid">
+      {% for s in sections %}
+      <li>
+        <a class="section-card" href="{{ url_for('wiki.view', raw_path=s.path) }}">
+          <span class="section-name">{{ icon('folder' if s.children else 'file', 18) }}{{ s.label }}</span>
+          <span class="section-count">{{ s.count|plural('page') }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <div class="home-columns">
+    <section>
+      <h2 class="section-title">Recently updated <a class="section-more" href="{{ url_for('wiki.recent') }}">All changes</a></h2>
+      {% if recent %}
+      {{ page_list(recent) }}
+      {% else %}
+      <div class="empty">
+        <p><strong>Nothing here yet.</strong> Write the first page, or bring in the documents you already have.</p>
+        {% if has_role('editor') %}
+        <p><a class="btn btn-primary" href="{{ url_for('wiki.new') }}">{{ icon('plus') }} New page</a>
+           <a class="btn" href="{{ url_for('wiki.import_start') }}">{{ icon('upload') }} Import markdown</a></p>
+        {% endif %}
+      </div>
+      {% endif %}
+    </section>
+    <section>
+      <h2 class="section-title">Needs review {% if overdue_total %}<a class="section-more" href="{{ url_for('wiki.reviews') }}">All {{ overdue_total }}</a>{% endif %}</h2>
+      {% if overdue %}
+      <ul class="page-list">
+        {% for p in overdue %}
+        <li>
+          <div class="page-list-main">
+            <a class="page-list-title" href="{{ url_for('wiki.view', raw_path=p.path) }}">{{ p.title }}</a>
+            <div class="page-list-path">Owner: {{ p.owner_name or 'nobody' }}</div>
+          </div>
+          <div class="page-list-meta overdue">due {{ p.review_due|ts('date') }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty"><p>No pages are overdue for review.</p></div>
+      {% endif %}
+    </section>
+  </div>
+
+  {% if intro %}
+  <section class="home-intro">
+    <div class="markdown-body" data-enhance>{{ intro }}</div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

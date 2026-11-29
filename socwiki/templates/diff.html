@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import breadcrumbs, diff_view %}
+{% block title %}Changes to {{ page.title }} · {{ site_name }}{% endblock %}
+{% block content %}
+<article class="page">
+  {{ breadcrumbs(page.path, nav_tree(), link_last=true) }}
+  <header class="page-head">
+    <h1>Changes <span class="muted">v{{ old.rev }} → v{{ new.rev }}</span></h1>
+    <div class="page-actions"><a class="btn" href="{{ url_for('wiki.history', raw_path=page.path) }}">All versions</a></div>
+  </header>
+  <p class="muted">
+    v{{ new.rev }} was saved {{ new.created_at|ts }} by {{ new.author_name }}{% if new.author_username %} (@{{ new.author_username }}){% endif %}{% if new.comment %}: “{{ new.comment }}”{% endif %}.
+  </p>
+  {% if title_changed %}<p>Title changed from <del>{{ old.title }}</del> to <ins>{{ new.title }}</ins>.</p>{% endif %}
+  {{ diff_view(rows) }}
+</article>
+{% endblock %}

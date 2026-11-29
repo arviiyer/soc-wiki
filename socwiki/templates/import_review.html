@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, type_badge %}
+{% block title %}Review import · {{ site_name }}{% endblock %}
+{% set labels = {'create': 'New page', 'update': 'New version', 'skip': 'Left alone (exists)', 'unchanged': 'Identical'} %}
+{% block content %}
+<div class="narrow wide">
+  <h1>Review import</h1>
+  <p>
+    <strong>{{ counts['create']|plural('page') }}</strong> will be created{% if counts['update'] %}, <strong>{{ counts['update'] }}</strong> updated with a new version{% endif %}{% if counts['skip'] %}, {{ counts['skip'] }} left alone because a page already exists{% endif %}{% if counts['unchanged'] %}, {{ counts['unchanged'] }} already identical{% endif %}.
+    {% if plan.assets %}{{ plan.assets|length|plural('image or attachment', 'images and attachments') }} will be stored.{% endif %}
+    Nothing has been saved yet.
+  </p>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Result</th><th>Page</th><th>From file</th><th>Notes</th></tr></thead>
+      <tbody>
+        {% for d in plan.docs %}
+        <tr class="import-{{ d.action }}">
+          <td class="nowrap"><span class="badge action-{{ d.action }}">{{ labels[d.action] }}</span></td>
+          <td><strong>{{ d.title }}</strong> {{ type_badge(d.doc_type or plan.options.default_type) }}<div class="page-list-path">/{{ d.path }}</div></td>
+          <td class="muted">{{ d.source }}</td>
+          <td class="muted small">
+            {% if d.tags %}Tags: {{ d.tags|join(', ') }}<br>{% endif %}
+            {% if d.unresolved %}{{ d.unresolved|length|plural('link') }} could not be matched to an imported file and {{ 'was' if d.unresolved|length == 1 else 'were' }} left as written: {{ d.unresolved[:3]|join(', ') }}{{ '…' if d.unresolved|length > 3 }}{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if plan.skipped %}
+  <details class="search-help">
+    <summary>{{ plan.skipped|length|plural('file') }} ignored</summary>
+    <ul>{% for s in plan.skipped %}<li><code>{{ s.source }}</code>: {{ s.reason }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  <form method="post" class="form-actions">
+    {{ csrf() }}
+    {% if counts['create'] or counts['update'] %}
+    <button class="btn btn-primary" type="submit" name="action" value="confirm">{{ icon('check') }} Import {{ (counts['create'] + counts['update'])|plural('page') }}</button>
+    {% endif %}
+    <button class="btn" type="submit" name="action" value="cancel">Cancel</button>
+  </form>
+</div>
+{% endblock %}

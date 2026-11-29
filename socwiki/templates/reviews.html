@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import type_badge %}
+{% block title %}Needs review · {{ site_name }}{% endblock %}
+{% macro review_table(rows, overdue) %}
+<div class="table-wrap">
+  <table class="data">
+    <thead><tr><th>Page</th><th>Owner</th><th>Last reviewed</th><th>{{ 'Due since' if overdue else 'Due' }}</th></tr></thead>
+    <tbody>
+      {% for p in rows %}
+      <tr>
+        <td><a href="{{ url_for('wiki.view', raw_path=p.path) }}">{{ p.title }}</a> {{ type_badge(p.doc_type) }}<div class="page-list-path">/{{ p.path }}</div></td>
+        <td>{{ p.owner_name or '—' }}</td>
+        <td>{% if p.last_reviewed_at %}{{ p.last_reviewed_at|ts }}{% else %}<span class="muted">never</span>{% endif %}</td>
+        <td class="nowrap {{ 'overdue' if overdue }}">{{ p.review_due|ts('date') }}{% if overdue %} ({{ (-review_state(p).days)|plural('day') }}){% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+{% block content %}
+<div class="narrow wide">
+  <h1>Needs review</h1>
+  <p class="muted">Pages with a review cycle show up here when their date passes. Open one, check it is still right, fix what is stale, then press <em>Mark as reviewed</em>.</p>
+  <h2 class="section-title">Overdue{% if overdue %} ({{ overdue|length }}){% endif %}</h2>
+  {% if overdue %}{{ review_table(overdue, true) }}{% else %}<div class="empty"><p>Nothing is overdue.</p></div>{% endif %}
+  {% if upcoming %}
+  <h2 class="section-title">Due in the next 30 days ({{ upcoming|length }})</h2>
+  {{ review_table(upcoming, false) }}
+  {% endif %}
+</div>
+{% endblock %}

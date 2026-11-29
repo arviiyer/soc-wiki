@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, diff_view %}
+{% block title %}{{ ('Edit ' ~ page.title) if page else 'New page' }} · {{ site_name }}{% endblock %}
+{% block body_class %} editing{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="editor" data-editor
+      data-draft-key="{{ ('edit:' ~ page.path) if page else 'new:' ~ (form.path or '') }}"
+      data-preview-url="{{ url_for('wiki.api_preview') }}" data-upload-url="{{ url_for('wiki.api_upload') }}"
+      data-page-path="{{ page.path if page else '' }}"
+      action="{{ url_for('wiki.edit', raw_path=page.path) if page else url_for('wiki.new') }}">
+  {{ csrf() }}
+  {% if page %}<input type="hidden" name="base_rev" value="{{ base_rev }}">{% endif %}
+
+  {% if error %}<div class="flash flash-error form-error" role="alert">{{ error }}</div>{% endif %}
+  {% if conflict is defined and conflict %}
+  <div class="banner banner-warn form-error" role="alert">
+    {{ icon('alert', 18) }}
+    <div>
+      <strong>{{ conflict.by }} saved a newer version while you were editing.</strong>
+      Your text is still in the editor below and nothing was lost. Compare it with their changes, merge what you need, then save again.
+      <details class="conflict-diff">
+        <summary>What they changed</summary>
+        {{ diff_view(conflict.rows) }}
+      </details>
+    </div>
+  </div>
+  {% endif %}
+  <div class="draft-notice" data-draft-notice hidden>
+    <span>You have unsaved text for this page from <strong data-draft-time></strong>.</span>
+    <button type="button" class="btn" data-draft-restore>Restore it</button>
+    <button type="button" class="btn" data-draft-discard>Discard</button>
+  </div>
+
+  <div class="editor-top">
+    <input class="title-input" type="text" name="title" value="{{ form.title }}" placeholder="Page title" maxlength="200" required aria-label="Page title" {{ 'autofocus' if not page }}>
+    <div class="editor-buttons">
+      <a class="btn" href="{{ url_for('wiki.view', raw_path=page.path) if page else url_for('wiki.home') }}" data-cancel>Cancel</a>
+      <button class="btn btn-primary" type="submit" title="Save (Ctrl+S)">{{ 'Save' if page else 'Create page' }}</button>
+    </div>
+  </div>
+
+  {% if not page %}
+  <label class="path-field">
+    <span>Location</span>
+    <span class="path-input"><span class="path-prefix">/</span><input type="text" name="path" value="{{ form.path }}" placeholder="runbooks/phishing/user-reported-email" required spellcheck="false" autocomplete="off" data-path-input></span>
+    <small class="muted">Folders are separated by <code>/</code>. Missing folders are created automatically.</small>
+  </label>
+  {% endif %}
+
+  <div class="editor-fields">
+    <label><span>Type</span>
+      <select name="doc_type">{% for key, label in doc_types.items() %}<option value="{{ key }}" {{ 'selected' if form.doc_type == key }}>{{ label }}</option>{% endfor %}</select>
+    </label>
+    <label><span>Status</span>
+      <select name="status">{% for key, label in statuses.items() %}<option value="{{ key }}" {{ 'selected' if form.status == key }}>{{ label }}</option>{% endfor %}</select>
+    </label>
+    <label><span>Owner</span>
+      <select name="owner_id">
+        <option value="">Nobody</option>
+        {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if form.owner_id == u.id }}>{{ u.display_name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label><span>Review cycle</span>
+      <select name="review_interval_days">
+        {% set current_interval = form.review_interval_days|int(0) %}
+        {% for days, label in review_intervals %}<option value="{{ days }}" {{ 'selected' if current_interval == days }}>{{ label }}</option>{% endfor %}
+        {% if current_interval and current_interval not in review_intervals|map(attribute=0) %}<option value="{{ current_interval }}" selected>Every {{ current_interval }} days</option>{% endif %}
+      </select>
+    </label>
+    <label class="grow"><span>Tags</span>
+      <input type="text" name="tags" value="{{ form.tags if form.tags is string else form.tags|join(', ') }}" placeholder="phishing, tool:splunk, mitre:t1566" list="known-tags" spellcheck="false" autocomplete="off">
+      <datalist id="known-tags">{% for t in known_tags %}<option value="{{ t }}">{% endfor %}</datalist>
+    </label>
+  </div>
+
+  <div class="editor-box" data-mode="split">
+    <div class="editor-toolbar" role="toolbar" aria-label="Formatting">
+      <button type="button" data-md="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+      <button type="button" data-md="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+      <button type="button" data-md="heading" title="Heading">H</button>
+      <span class="tool-sep"></span>
+      <button type="button" data-md="link" title="Link (Ctrl+K)">Link</button>
+      <button type="button" data-md="wikilink" title="Link to another wiki page">[[Page]]</button>
+      <button type="button" data-md="image" title="Upload an image or file (or paste / drop it into the text)">{{ icon('image') }}</button>
+      <span class="tool-sep"></span>
+      <button type="button" data-md="ul" title="Bulleted list">• List</button>
+      <button type="button" data-md="ol" title="Numbered list">1. List</button>
+      <button type="button" data-md="task" title="Checklist">☑ Checklist</button>
+      <span class="tool-sep"></span>
+      <button type="button" data-md="code" title="Inline code">&lt;/&gt;</button>
+      <button type="button" data-md="codeblock" title="Code block (query, script)">Code block</button>
+      <button type="button" data-md="table" title="Table">Table</button>
+      <button type="button" data-md="callout" title="Warning / note box">Callout</button>
+      <span class="tool-spacer"></span>
+      <span class="mode-switch" role="group" aria-label="Editor layout">
+        <button type="button" data-mode-set="write">Write</button>
+        <button type="button" data-mode-set="split">Split</button>
+        <button type="button" data-mode-set="preview">Preview</button>
+      </span>
+    </div>
+    <div class="editor-panes">
+      <textarea name="body" spellcheck="true" aria-label="Page content (markdown)" placeholder="Write in markdown. Paste or drop screenshots straight into the text." {{ 'autofocus' if page }}>{{ form.body }}</textarea>
+      <div class="editor-preview markdown-body" data-preview aria-label="Preview"></div>
+    </div>
+    <input type="file" data-file-input hidden multiple>
+    <div class="editor-status" data-editor-status aria-live="polite"></div>
+  </div>
+
+  <div class="editor-bottom">
+    <label class="grow"><span>What changed? <small class="muted">(optional, shown in the page history)</small></span>
+      <input type="text" name="comment" maxlength="300" placeholder="{{ 'Updated escalation contacts' if page else 'Created page' }}" autocomplete="off">
+    </label>
+    {% if page and (form.review_interval_days|int(0)) %}
+    <label class="check"><input type="checkbox" name="mark_reviewed" value="1"><span>I reviewed the whole page: reset its review date</span></label>
+    {% endif %}
+    <button class="btn btn-primary" type="submit">{{ 'Save' if page else 'Create page' }}</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ static_url('editor.js') }}" defer></script>{% endblock %}

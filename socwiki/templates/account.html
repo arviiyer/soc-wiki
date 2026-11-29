@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Account · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="narrow{{ ' card' if user.must_change_password }}">
+  <h1>{{ 'Choose a new password' if user.must_change_password else 'Account' }}</h1>
+  {% if user.must_change_password %}<p class="muted">You signed in with a temporary password. Pick your own to continue.</p>{% endif %}
+  {% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>{% endif %}
+
+  {% if not user.must_change_password %}
+  <form method="post" class="form">
+    {{ csrf() }}
+    <input type="hidden" name="action" value="profile">
+    <fieldset>
+      <legend>Profile</legend>
+      <label><span>Username</span><input type="text" value="{{ user.username }}" disabled></label>
+      <label><span>Display name</span><input type="text" name="display_name" value="{{ user.display_name }}" maxlength="80" required></label>
+      <div class="form-actions"><button class="btn" type="submit">Save profile</button></div>
+    </fieldset>
+  </form>
+  {% endif %}
+
+  <form method="post" class="form">
+    {{ csrf() }}
+    <input type="hidden" name="action" value="password">
+    <fieldset>
+      <legend>Password</legend>
+      <label><span>{{ 'Temporary password' if user.must_change_password else 'Current password' }}</span><input type="password" name="current_password" autocomplete="current-password" required></label>
+      <label><span>New password</span><input type="password" name="new_password" autocomplete="new-password" minlength="12" required>
+        <small class="muted">At least 12 characters. A passphrase of a few words works well.</small></label>
+      <label><span>Repeat new password</span><input type="password" name="confirm" autocomplete="new-password" minlength="12" required></label>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Change password</button></div>
+    </fieldset>
+  </form>
+  {% if user.must_change_password %}
+  <form method="post" action="{{ url_for('auth.logout') }}" class="form-actions" data-logout>{{ csrf() }}<button class="btn" type="submit">Sign out</button></form>
+  {% endif %}
+</div>
+{% endblock %}

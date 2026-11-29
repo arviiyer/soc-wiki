@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, breadcrumbs, child_cards %}
+{% block title %}{{ suggested_title }} · {{ site_name }}{% endblock %}
+{% block content %}
+<article class="page">
+  {{ breadcrumbs(path, nav_tree()) }}
+  <header class="page-head">
+    <h1>{{ suggested_title }}</h1>
+    {% if has_role('editor') %}
+    <div class="page-actions">
+      <a class="btn btn-primary" href="{{ url_for('wiki.new', path=path, title=suggested_title) }}">{{ icon('plus') }} Create this page</a>
+    </div>
+    {% endif %}
+  </header>
+  {% if node %}
+  <p class="muted">There is no page at <code>/{{ path }}</code> itself yet, but there are pages beneath it.</p>
+  {{ child_cards(node.children) }}
+  {% else %}
+  <div class="empty">
+    <p><strong>Nobody has written this page yet.</strong></p>
+    <p>There is nothing at <code>/{{ path }}</code>. {% if has_role('editor') %}You can create it, or{% else %}Try{% endif %}
+       <a href="{{ url_for('wiki.search', q=suggested_title) }}">search for “{{ suggested_title }}”</a>.</p>
+  </div>
+  {% endif %}
+</article>
+{% endblock %}

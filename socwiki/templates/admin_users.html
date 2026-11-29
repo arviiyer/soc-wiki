@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Users · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="narrow wide">
+  <h1>Users</h1>
+  {% if credentials is defined and credentials %}
+  <div class="banner banner-info credentials">
+    <div>
+      <strong>Give these sign-in details to {{ credentials.username }}.</strong> This password is shown only once; they will be asked to choose their own when they sign in.
+      <dl><dt>Username</dt><dd><code>{{ credentials.username }}</code></dd><dt>Temporary password</dt><dd><code>{{ credentials.password }}</code></dd></dl>
+    </div>
+  </div>
+  {% endif %}
+  {% if error is defined and error %}<div class="flash flash-error" role="alert">{{ error }}</div>{% endif %}
+
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Last sign-in</th><th></th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr class="{{ 'inactive' if not u.is_active }}">
+          <td>{{ u.display_name }}{% if u.id == user.id %} <span class="badge">you</span>{% endif %}{% if not u.is_active %} <span class="badge status-deprecated">deactivated</span>{% endif %}</td>
+          <td><code>{{ u.username }}</code></td>
+          <td>
+            <form method="post" action="{{ url_for('admin.user_update', user_id=u.id) }}" class="inline-form">
+              {{ csrf() }}<input type="hidden" name="action" value="role">
+              <select name="role" aria-label="Role for {{ u.display_name }}" data-autosubmit>{% for key, label in roles.items() %}<option value="{{ key }}" {{ 'selected' if u.role == key }}>{{ label }}</option>{% endfor %}</select>
+              <noscript><button class="btn btn-small" type="submit">Set</button></noscript>
+            </form>
+          </td>
+          <td>{% if u.last_login_at %}{{ u.last_login_at|ts }}{% else %}<span class="muted">never</span>{% endif %}</td>
+          <td class="row-actions">
+            <form method="post" action="{{ url_for('admin.user_update', user_id=u.id) }}" data-confirm="Reset the password for {{ u.display_name }}? They will be signed out and need the new temporary password.">{{ csrf() }}<button class="btn btn-small" name="action" value="reset_password" type="submit">Reset password</button></form>
+            {% if u.is_active %}
+              {% if u.id != user.id %}
+              <form method="post" action="{{ url_for('admin.user_update', user_id=u.id) }}" data-confirm="Deactivate {{ u.display_name }}? They will be signed out and unable to sign in. Their pages and history are kept.">{{ csrf() }}<button class="btn btn-small" name="action" value="deactivate" type="submit">Deactivate</button></form>
+              {% endif %}
+            {% else %}
+            <form method="post" action="{{ url_for('admin.user_update', user_id=u.id) }}">{{ csrf() }}<button class="btn btn-small" name="action" value="activate" type="submit">Reactivate</button></form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <form method="post" class="form">
+    {{ csrf() }}
+    <fieldset>
+      <legend>Add a user</legend>
+      <div class="form-row">
+        <label><span>Name</span><input type="text" name="display_name" value="{{ form.display_name if form is defined }}" maxlength="80" required></label>
+        <label><span>Username</span><input type="text" name="username" value="{{ form.username if form is defined }}" maxlength="64" autocapitalize="none" spellcheck="false" required></label>
+        <label><span>Role</span>
+          <select name="role">{% for key, label in roles.items() %}<option value="{{ key }}" {{ 'selected' if (form.role if form is defined else 'editor') == key }}>{{ label }}</option>{% endfor %}</select>
+        </label>
+      </div>
+      <small class="muted"><strong>Viewers</strong> can read. <strong>Editors</strong> can also write, import and delete pages. <strong>Admins</strong> also manage users, the trash and the audit log.</small>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Add user</button></div>
+    </fieldset>
+  </form>
+</div>
+{% endblock %}

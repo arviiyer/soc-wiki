@@ -1,0 +1,113 @@
+{% macro icon(name, size=16) -%}
+<svg class="icon" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name == 'search' %}<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>
+{%- elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
+{%- elif name == 'edit' %}<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>
+{%- elif name == 'history' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+{%- elif name == 'more' %}<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>
+{%- elif name == 'sun' %}<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+{%- elif name == 'menu' %}<path d="M3 6h18M3 12h18M3 18h18"/>
+{%- elif name == 'home' %}<path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/>
+{%- elif name == 'check' %}<path d="M20 6 9 17l-5-5"/>
+{%- elif name == 'alert' %}<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>
+{%- elif name == 'tag' %}<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>
+{%- elif name == 'upload' %}<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>
+{%- elif name == 'download' %}<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>
+{%- elif name == 'file' %}<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>
+{%- elif name == 'folder' %}<path d="M3 6h6l2 2h10v11H3z"/>
+{%- elif name == 'shield' %}<path d="M12 3 4 6v6c0 4.500 3.200 8 8 9 4.800-1 8-4.500 8-9V6z"/><path d="m9 12 2 2 4-4"/>
+{%- elif name == 'list' %}<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+{%- elif name == 'image' %}<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.500"/><path d="m21 16-5-5-8 8"/>
+{%- endif %}
+</svg>
+{%- endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro type_badge(key) %}{% set hue = type_hue(key) %}<span class="badge{{ ' hue-%d'|format(hue) if hue is not none }}">{{ doc_types.get(key, key) }}</span>{% endmacro %}
+
+{% macro status_badge(key) %}{% if key and key != 'active' %}<span class="badge status-{{ key }}">{{ statuses.get(key, key) }}</span>{% endif %}{% endmacro %}
+
+{% macro breadcrumbs(path, tree, link_last=false) %}
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="{{ url_for('wiki.home') }}">Home</a>
+  {%- set parts = path.split('/') %}
+  {%- for part in parts %}
+    {%- set sub = parts[:loop.index]|join('/') %}
+    {%- set node = tree.get(sub) %}
+    {%- set label = node.label if node else part|humanize %}
+    <span class="sep">/</span>
+    {%- if loop.last and not link_last %}<span class="here">{{ label }}</span>
+    {%- else %}<a href="{{ url_for('wiki.view', raw_path=sub) }}">{{ label }}</a>
+    {%- endif %}
+  {%- endfor %}
+</nav>
+{% endmacro %}
+
+{% macro page_list(items, show_updated=true) %}
+<ul class="page-list">
+  {% for p in items %}
+  <li>
+    <div class="page-list-main">
+      <a class="page-list-title" href="{{ url_for('wiki.view', raw_path=p.path) }}">{{ p.title }}</a>
+      {{ type_badge(p.doc_type) }}{{ status_badge(p.status) }}
+      <div class="page-list-path">/{{ p.path }}</div>
+    </div>
+    {% if show_updated %}<div class="page-list-meta">{{ p.updated_at|ts }}</div>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro tree_nodes(nodes, current) %}
+<ul>
+  {%- for n in nodes %}
+  <li>
+    {%- if n.children %}
+    <details data-tree-path="{{ n.path }}"{% if current == n.path or current.startswith(n.path ~ '/') %} open{% endif %}>
+      <summary><a href="{{ url_for('wiki.view', raw_path=n.path) }}" class="{{ 'current' if current == n.path }}{{ ' virtual' if not n.is_page }}">{{ n.label }}</a></summary>
+      {{ tree_nodes(n.children, current) }}
+    </details>
+    {%- else %}
+    <a href="{{ url_for('wiki.view', raw_path=n.path) }}" class="leaf{{ ' current' if current == n.path }}">{{ n.label }}</a>
+    {%- endif %}
+  </li>
+  {%- endfor %}
+</ul>
+{% endmacro %}
+
+{% macro diff_view(rows) %}
+{% if rows %}
+<div class="diff" role="table" aria-label="Differences">
+  {%- for kind, text in rows %}
+  <div class="diff-row diff-{{ kind }}"><span class="diff-sign">{{ '+' if kind == 'add' else '−' if kind == 'del' else '' }}</span><code>{{ text }}</code></div>
+  {%- endfor %}
+</div>
+{% else %}
+<p class="muted">The text is identical.</p>
+{% endif %}
+{% endmacro %}
+
+{% macro child_cards(nodes) %}
+<ul class="child-list">
+  {% for n in nodes %}
+  <li>
+    <a href="{{ url_for('wiki.view', raw_path=n.path) }}">
+      {{ icon('file' if n.is_page and not n.children else 'folder') }}
+      <span class="child-title">{{ n.label }}</span>
+      {% if n.children %}<span class="child-count">{{ n.count|plural('page') }}</span>{% endif %}
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro pager(endpoint, page_no, has_more) %}
+{% if page_no > 1 or has_more %}
+<nav class="pager">
+  {% set args = request.args.to_dict() %}
+  {% if page_no > 1 %}{% set _ = args.update(page=page_no - 1) %}<a class="btn" href="{{ url_for(endpoint, **args) }}">← Newer</a>{% endif %}
+  {% if has_more %}{% set _ = args.update(page=page_no + 1) %}<a class="btn" href="{{ url_for(endpoint, **args) }}">Older →</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}

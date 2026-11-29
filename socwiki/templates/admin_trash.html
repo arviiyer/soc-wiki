@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Trash · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="narrow wide">
+  <h1>Trash</h1>
+  <p class="muted">Deleted pages stay here with their full history until an admin restores or permanently deletes them.</p>
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Page</th><th>Deleted</th><th>By</th><th></th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><strong>{{ r.title }}</strong><div class="page-list-path">/{{ r.path }}</div></td>
+          <td>{{ r.deleted_at|ts }}</td>
+          <td>{{ r.deleted_by_name or '—' }}</td>
+          <td class="row-actions">
+            <form method="post" action="{{ url_for('admin.trash_action', page_id=r.id) }}">{{ csrf() }}<button class="btn btn-small" name="action" value="restore" type="submit">Restore</button></form>
+            <form method="post" action="{{ url_for('admin.trash_action', page_id=r.id) }}" data-confirm="Permanently delete “{{ r.title }}” and its whole history? This cannot be undone.">{{ csrf() }}<button class="btn btn-small danger" name="action" value="purge" type="submit">Delete forever</button></form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><p>The trash is empty.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

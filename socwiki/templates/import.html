@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf %}
+{% block title %}Import markdown · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Import markdown</h1>
+  <p class="muted">Bring in SOPs, runbooks and KB articles you already have as <code>.md</code> files. You will see exactly what would be created before anything is saved.</p>
+  {% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="form" data-import-form>
+    {{ csrf() }}
+    <fieldset>
+      <legend>What to import</legend>
+      <label><span>Markdown files, or a <code>.zip</code> of them</span>
+        <input type="file" name="files" multiple accept=".md,.markdown,.mdown,.zip,image/*,.pdf">
+      </label>
+      <label><span>…or a whole folder</span>
+        <input type="file" name="folder" webkitdirectory multiple>
+      </label>
+      <small class="muted">Up to {{ max_mb }} MB. The contents of the folder or zip go under the location you choose below, and its sub-folders become sections. Images the documents reference are imported with them, and links between the documents are kept.</small>
+    </fieldset>
+    <fieldset>
+      <legend>Where it goes</legend>
+      <label><span>Import under</span>
+        <span class="path-input"><span class="path-prefix">/</span><input type="text" name="parent" value="{{ options.parent }}" placeholder="runbooks   (leave empty for the top level)" spellcheck="false" autocomplete="off"></span>
+      </label>
+      <label><span>If a page already exists at the same location</span>
+        <select name="on_conflict">
+          <option value="skip" {{ 'selected' if options.on_conflict == 'skip' }}>Leave the existing page alone</option>
+          <option value="update" {{ 'selected' if options.on_conflict == 'update' }}>Save the imported text as a new version of it</option>
+        </select>
+      </label>
+    </fieldset>
+    <fieldset>
+      <legend>Defaults for documents that do not say</legend>
+      <div class="form-row">
+        <label><span>Type</span>
+          <select name="default_type">{% for key, label in doc_types.items() %}<option value="{{ key }}" {{ 'selected' if options.default_type == key }}>{{ label }}</option>{% endfor %}</select>
+        </label>
+        <label><span>Review cycle</span>
+          <select name="review_interval_days">{% for days, label in review_intervals %}<option value="{{ days }}" {{ 'selected' if options.review_interval_days == days }}>{{ label }}</option>{% endfor %}</select>
+        </label>
+      </div>
+      <small class="muted">A document can set its own with front matter at the top of the file:
+        <code>title</code>, <code>type</code>, <code>tags</code>, <code>owner</code>, <code>status</code>, <code>review_interval_days</code>.</small>
+    </fieldset>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ icon('upload') }} Preview import</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

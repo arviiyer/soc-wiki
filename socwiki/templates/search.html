@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import type_badge, status_badge %}
+{% block title %}{{ ('“' ~ query ~ '”') if query else 'Search' }} · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="narrow wide">
+  <h1>{% if query %}Results for “{{ query }}”{% else %}Search{% endif %}</h1>
+  {% if results %}
+  <p class="muted">{{ results|length|plural('page') }}{% if results|length >= 40 %} shown; refine the search to narrow it down{% endif %}.</p>
+  <ul class="results">
+    {% for r in results %}
+    <li>
+      <a class="result-title" href="{{ url_for('wiki.view', raw_path=r.path) }}">{{ r.title }}</a>
+      {{ type_badge(r.doc_type) }}{{ status_badge(r.status) }}
+      <div class="result-path">/{{ r.path }} · updated {{ r.updated_at|ts }}</div>
+      <p class="result-snippet">{% for text, hit in r.snippet %}{% if hit %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}</p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% elif query %}
+  <div class="empty">
+    <p><strong>Nothing matches “{{ query }}”.</strong></p>
+    <p>Try fewer or different words, or the alert name exactly as the SIEM shows it.
+    {% if has_role('editor') %}If the page should exist, <a href="{{ url_for('wiki.new', title=query) }}">write it</a>.{% endif %}</p>
+  </div>
+  {% endif %}
+  <details class="search-help"{{ ' open' if not query }}>
+    <summary>Search tips</summary>
+    <ul>
+      <li><code>"lateral movement"</code> matches the exact phrase.</li>
+      <li><code>type:runbook phishing</code> limits results to one document type ({{ doc_types.keys()|join(', ') }}).</li>
+      <li><code>tag:mitre:t1566</code> finds pages with a tag. <code>owner:username</code> and <code>status:deprecated</code> work the same way.</li>
+      <li>IDs match exactly: <code>4625</code>, <code>CVE-2024-3400</code>, <code>T1059.001</code>.</li>
+    </ul>
+  </details>
+</div>
+{% endblock %}

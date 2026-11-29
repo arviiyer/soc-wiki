@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Tags · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="narrow wide">
+  <h1>Tags</h1>
+  {% if tags %}
+  <p class="muted">Tags cut across the page hierarchy. A prefix keeps them tidy: <code>mitre:t1566</code>, <code>tool:splunk</code>, <code>team:tier2</code>.</p>
+  <div class="tag-cloud">
+    {% for t in tags %}<a class="chip" href="{{ url_for('wiki.tag', tag=t.tag) }}">{{ t.tag }} <span class="chip-count">{{ t.n }}</span></a>{% endfor %}
+  </div>
+  {% else %}
+  <div class="empty"><p>No pages are tagged yet. Add tags when editing a page, for example <code>phishing</code>, <code>mitre:t1566</code> or <code>tool:splunk</code>.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

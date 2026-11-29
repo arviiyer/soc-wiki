@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 150" font-family="system-ui, sans-serif" font-size="14">
+  <rect width="640" height="150" fill="#ffffff"/>
+  <g fill="#eef3fb" stroke="#1d5fd1" stroke-width="1.500">
+    <rect x="10" y="50" width="170" height="50" rx="8"/>
+    <rect x="235" y="10" width="170" height="50" rx="8"/>
+    <rect x="235" y="90" width="170" height="50" rx="8"/>
+  </g>
+  <g fill="#fdecea" stroke="#b9342a" stroke-width="1.500">
+    <rect x="460" y="10" width="170" height="50" rx="8"/>
+  </g>
+  <g fill="#fff4d6" stroke="#8a5a00" stroke-width="1.500">
+    <rect x="460" y="90" width="170" height="50" rx="8"/>
+  </g>
+  <g fill="#18212d" text-anchor="middle">
+    <text x="95" y="80">Encryption confirmed?</text>
+    <text x="320" y="40">Critical systems hit?</text>
+    <text x="320" y="120">Still spreading?</text>
+    <text x="545" y="40">SEV 1</text>
+    <text x="545" y="120">SEV 1 if yes, else SEV 2</text>
+  </g>
+  <g stroke="#4f5b6b" stroke-width="1.500" fill="none">
+    <path d="M180 75 H205 V35 H235"/>
+    <path d="M405 35 H460"/>
+    <path d="M320 60 V90"/>
+    <path d="M405 115 H460"/>
+  </g>
+  <g fill="#4f5b6b" font-size="12">
+    <text x="412" y="29">yes</text>
+    <text x="326" y="80">no</text>
+  </g>
+</svg>

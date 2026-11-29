@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="narrow{{ ' card' if not user }}" data-keep-draft>
+  <h1>{{ title }}</h1>
+  <p class="muted">{{ hint }}</p>
+  <p class="form-actions"><a class="btn btn-primary" href="{{ url_for('wiki.home') }}">Go to the home page</a></p>
+</div>
+{% endblock %}

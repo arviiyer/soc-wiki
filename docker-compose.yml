@@ -1,0 +1,17 @@
+services:
+  wiki:
+    build: .
+    restart: unless-stopped
+    ports:
+      # Published on localhost only. Put a TLS reverse proxy in front for everyone else.
+      - "127.0.0.1:8080:8080"
+    environment:
+      SOCWIKI_SITE_NAME: "SOC Wiki"
+      # Turn these on once HTTPS is in front (sign-in will not work over plain HTTP with them set):
+      # SOCWIKI_SECURE_COOKIES: "1"
+      # SOCWIKI_PROXY_HOPS: "1"
+    volumes:
+      - wiki-data:/data
+
+volumes:
+  wiki-data:

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_list %}
+{% block title %}Tag {{ tag }} · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="narrow wide">
+  <nav class="crumbs"><a href="{{ url_for('wiki.tags') }}">Tags</a><span class="sep">/</span><span class="here">{{ tag }}</span></nav>
+  <h1>Pages tagged <span class="chip chip-large">{{ tag }}</span></h1>
+  {% if results %}{{ page_list(results) }}{% else %}<div class="empty"><p>No pages have this tag.</p></div>{% endif %}
+</div>
+{% endblock %}

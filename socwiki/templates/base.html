@@ -1,0 +1,86 @@
+{%- from "_macros.html" import icon, csrf, tree_nodes -%}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  {% if user %}<meta name="socwiki-user" content="{{ user.id }}">{% endif %}
+  <title>{% block title %}{{ site_name }}{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ static_url('favicon.svg') }}">
+  <script src="{{ static_url('theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ static_url('app.css') }}">
+</head>
+{%- set current_path = (page.path if page is defined and page else (path if path is defined and path else '')) %}
+<body class="{{ 'signed-in' if user else 'signed-out' }}{% block body_class %}{% endblock %}">
+{% if user and not user.must_change_password %}
+<header class="topbar">
+  <button class="icon-btn nav-toggle" type="button" data-nav-toggle aria-label="Show or hide navigation">{{ icon('menu', 18) }}</button>
+  <a class="brand" href="{{ url_for('wiki.home') }}">{{ icon('shield', 20) }}<span>{{ site_name }}</span></a>
+  <form class="search" action="{{ url_for('wiki.search') }}" role="search" data-search>
+    {{ icon('search') }}
+    <input type="search" name="q" value="{{ query|default('') }}" placeholder="Search runbooks, SOPs, alerts…" autocomplete="off" spellcheck="false" aria-label="Search the wiki">
+    <kbd title="Press / to search">/</kbd>
+    <div class="search-results" data-search-results hidden></div>
+  </form>
+  <div class="topbar-actions">
+    {% if has_role('editor') %}
+    <a class="btn btn-primary" href="{{ url_for('wiki.new', parent=current_path) if current_path and current_path != 'home' else url_for('wiki.new') }}">{{ icon('plus') }}<span>New page</span></a>
+    {% endif %}
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between light and dark theme" title="Light / dark">{{ icon('sun', 18) }}</button>
+    <details class="menu">
+      <summary class="user-chip" aria-label="Account menu"><span class="avatar">{{ user.display_name[:1]|upper }}</span><span class="user-name">{{ user.display_name }}</span></summary>
+      <div class="menu-list menu-right">
+        <div class="menu-note">{{ user.username }} · {{ user.role }}</div>
+        <a href="{{ url_for('auth.account') }}">Account &amp; password</a>
+        {% if has_role('admin') %}
+        <hr>
+        <a href="{{ url_for('admin.users') }}">Users</a>
+        <a href="{{ url_for('admin.audit_log') }}">Audit log</a>
+        <a href="{{ url_for('admin.trash') }}">Trash</a>
+        <form method="post" action="{{ url_for('admin.export') }}">{{ csrf() }}<button type="submit">Export everything (.zip)</button></form>
+        {% endif %}
+        <hr>
+        <form method="post" action="{{ url_for('auth.logout') }}" data-logout>{{ csrf() }}<button type="submit">Sign out</button></form>
+      </div>
+    </details>
+  </div>
+</header>
+<div class="shell">
+  <aside class="sidebar" data-sidebar>
+    <nav class="side-links" aria-label="Wiki">
+      <a href="{{ url_for('wiki.home') }}" class="{{ 'current' if request.endpoint == 'wiki.home' }}">{{ icon('home') }}Home</a>
+      <a href="{{ url_for('wiki.recent') }}" class="{{ 'current' if request.endpoint == 'wiki.recent' }}">{{ icon('history') }}Recent changes</a>
+      <a href="{{ url_for('wiki.reviews') }}" class="{{ 'current' if request.endpoint == 'wiki.reviews' }}">{{ icon('check') }}Needs review</a>
+      <a href="{{ url_for('wiki.tags') }}" class="{{ 'current' if request.endpoint in ('wiki.tags', 'wiki.tag') }}">{{ icon('tag') }}Tags</a>
+      {% if has_role('editor') %}
+      <a href="{{ url_for('wiki.import_start') }}" class="{{ 'current' if request.endpoint in ('wiki.import_start', 'wiki.import_review') }}">{{ icon('upload') }}Import</a>
+      {% endif %}
+    </nav>
+    <div class="side-heading">Pages</div>
+    <nav class="tree" data-tree aria-label="Page tree">
+      {% set tree = nav_tree() %}
+      {% set roots = tree.roots|rejectattr('path', 'equalto', 'home')|list %}
+      {% if roots %}{{ tree_nodes(roots, current_path) }}{% else %}<p class="muted small">No pages yet.</p>{% endif %}
+    </nav>
+  </aside>
+  <main class="main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}<div class="flashes">{% for category, message in messages %}<div class="flash flash-{{ category }}" role="status">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+<main class="plain">
+  <div class="plain-brand">{{ icon('shield', 26) }}<span>{{ site_name }}</span></div>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}<div class="flashes">{% for category, message in messages %}<div class="flash flash-{{ category }}" role="status">{{ message }}</div>{% endfor %}</div>{% endif %}
+  {% endwith %}
+  {{ self.content() }}
+</main>
+{% endif %}
+<script src="{{ static_url('app.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

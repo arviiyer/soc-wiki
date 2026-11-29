@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, breadcrumbs %}
+{% block title %}History of {{ page.title }} · {{ site_name }}{% endblock %}
+{% block content %}
+<article class="page">
+  {{ breadcrumbs(page.path, nav_tree(), link_last=true) }}
+  <header class="page-head"><h1>History <span class="muted">of {{ page.title }}</span></h1></header>
+  <p class="muted">Every saved version is kept. Restoring an old version adds it as a new version on top, so nothing is ever overwritten.</p>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Version</th><th>Saved</th><th>By</th><th>What changed</th><th class="align-right">Size</th><th></th></tr></thead>
+      <tbody>
+        {% for r in revisions %}
+        <tr>
+          <td><a href="{{ url_for('wiki.revision', raw_path=page.path, rev=r.rev) }}">v{{ r.rev }}</a>{% if r.rev == page.rev %} <span class="badge">current</span>{% endif %}</td>
+          <td>{{ r.created_at|ts }}</td>
+          <td>{{ r.author_name }}{% if r.author_username %} <span class="muted small">@{{ r.author_username }}</span>{% endif %}</td>
+          <td>{{ r.comment or '—' }}</td>
+          <td class="align-right muted">{{ r.size|filesize }}</td>
+          <td class="row-actions">
+            {% if r.rev > 1 %}<a class="btn btn-small" href="{{ url_for('wiki.diff', raw_path=page.path, a=r.rev - 1, b=r.rev) }}">Changes</a>{% endif %}
+            {% if r.rev != page.rev %}<a class="btn btn-small" href="{{ url_for('wiki.diff', raw_path=page.path, a=r.rev, b=page.rev) }}">Compare to current</a>{% endif %}
+            {% if r.rev != page.rev and has_role('editor') %}
+            <form method="post" action="{{ url_for('wiki.restore', raw_path=page.path) }}" data-confirm="Restore version {{ r.rev }}? It becomes the newest version; the current one stays in the history.">{{ csrf() }}<input type="hidden" name="rev" value="{{ r.rev }}"><button class="btn btn-small" type="submit">Restore</button></form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</article>
+{% endblock %}

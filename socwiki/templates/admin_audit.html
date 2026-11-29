@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager %}
+{% block title %}Audit log · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="narrow wide">
+  <h1>Audit log</h1>
+  <p class="muted">Sign-ins, page changes, imports, exports and account changes. Page text changes are also kept in each page's history.</p>
+  <form method="get" class="filter-bar">
+    <label><span>Action</span>
+      <select name="action" data-autosubmit><option value="">All</option>{% for a in actions %}<option value="{{ a }}" {{ 'selected' if a == action }}>{{ a }}</option>{% endfor %}</select>
+    </label>
+    <label><span>Username</span><input type="text" name="user" value="{{ who }}" spellcheck="false"></label>
+    <button class="btn" type="submit">Filter</button>
+  </form>
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Target</th><th>Detail</th><th>From</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="nowrap">{{ r.ts|ts('datetime') }}</td>
+          <td>{{ r.username or '—' }}</td>
+          <td><code>{{ r.action }}</code></td>
+          <td>{{ r.target or '' }}</td>
+          <td class="muted">{{ r.detail or '' }}</td>
+          <td class="muted nowrap">{{ r.ip or '' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager('admin.audit_log', page_no, has_more) }}
+  {% else %}
+  <div class="empty"><p>No matching entries.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

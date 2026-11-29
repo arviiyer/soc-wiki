@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Set up · {{ site_name }}{% endblock %}
+{% block content %}
+<form method="post" class="card form" action="{{ url_for('auth.setup') }}">
+  {{ csrf() }}
+  <h1>Set up {{ site_name }}</h1>
+  <p class="muted">Create the first administrator. You can add everyone else afterwards.</p>
+  {% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>{% endif %}
+  <label><span>Setup token</span>
+    <input type="text" name="setup_token" autocomplete="off" spellcheck="false" required autofocus>
+    <small class="muted">Printed in the server log when the wiki starts, or run <code>socwiki setup-token</code> on the server. It proves you control the server.</small>
+  </label>
+  <label><span>Your name</span><input type="text" name="display_name" value="{{ form.display_name }}" autocomplete="name" required></label>
+  <label><span>Username</span><input type="text" name="username" value="{{ form.username }}" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+  <label><span>Password</span><input type="password" name="password" autocomplete="new-password" minlength="12" required>
+    <small class="muted">At least 12 characters. A passphrase of a few words works well.</small></label>
+  <label><span>Repeat password</span><input type="password" name="confirm" autocomplete="new-password" minlength="12" required></label>
+  <button class="btn btn-primary btn-block" type="submit">Create administrator</button>
+</form>
+{% endblock %}
