@@ -1,4 +1,4 @@
-"""SOC Wiki: a self-hosted, markdown-native wiki for runbooks, SOPs and KB articles."""
+"""SOC Wiki: a self-hosted, markdown-based wiki for runbooks, SOPs and KB articles."""
 
 from __future__ import annotations
 

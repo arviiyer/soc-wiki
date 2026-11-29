@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/arviiyer/soc-wiki/actions/workflows/tests.yml/badge.svg)](https://github.com/arviiyer/soc-wiki/actions/workflows/tests.yml)
 
-A self-hosted, markdown-first knowledge base for security operations teams: alert
+A self-hosted, markdown-based wiki for security operations teams: alert
 runbooks, incident response playbooks, SOPs and how-to guides, written by the analysts
 who use them.
 

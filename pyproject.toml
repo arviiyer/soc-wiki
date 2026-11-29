@@ -1,7 +1,7 @@
 [project]
 name = "socwiki"
 version = "0.1.0"
-description = "Self-hosted, markdown-first knowledge base for security operations teams: runbooks, playbooks, SOPs and KB articles"
+description = "Self-hosted, markdown-based wiki for security operations teams: runbooks, playbooks, SOPs and KB articles"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
